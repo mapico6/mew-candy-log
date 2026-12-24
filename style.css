@@ -65,8 +65,20 @@ input[type=number], input[type=text], input[type=search], input[type=datetime-lo
 .kind { border: 2px solid var(--line); background: var(--surface); border-radius: 16px; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .kind-label { font-size: 17px; font-weight: 700; }
 .kind-n { font-size: 13px; color: var(--text-2); }
-.kind[data-kind=s][aria-checked=true] { border-color: var(--series-s); background: color-mix(in srgb, var(--series-s) 12%, var(--surface)); }
-.kind[data-kind=g][aria-checked=true] { border-color: var(--series-g); background: color-mix(in srgb, var(--series-g) 14%, var(--surface)); }
+.kind { padding: 20px 8px; }
+.kind[data-kind=s] { border-color: var(--series-s); background: color-mix(in srgb, var(--series-s) 12%, var(--surface)); }
+.kind[data-kind=g] { border-color: var(--series-g); background: color-mix(in srgb, var(--series-g) 14%, var(--surface)); }
+.kind:active { transform: scale(0.97); }
+.kind:focus { outline: none; }
+
+/* 成功/大成功を選ぶシート（画面下から出る） */
+dialog.sheet { margin: auto 0 0; width: 100%; max-width: 100%; border-radius: 20px 20px 0 0; }
+dialog.sheet[open] { animation: up .18s ease-out; }
+@keyframes up { from { transform: translateY(40px); opacity: .5; } to { transform: none; opacity: 1; } }
+.pick { padding: 16px 16px calc(env(safe-area-inset-bottom) + 12px); max-width: 600px; margin: 0 auto; }
+.pick-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 17px; font-weight: 700; }
+.pick-head img, .pick-head .noimg { width: 56px; height: 56px; object-fit: contain; display: flex; align-items: center; justify-content: center; }
+.pick-cancel { display: block; width: 100%; margin-top: 10px; padding: 12px; border: none; background: none; color: var(--text-2); font-size: 15px; }
 
 .search { position: relative; margin: 0 0 10px; }
 .search input { width: 100%; padding-right: 40px; border-radius: 12px; }

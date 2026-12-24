@@ -20,15 +20,8 @@
 <section id="view-record" class="view active">
   <div class="today" id="todaySummary"></div>
 
-  <div class="kind-toggle" role="radiogroup" aria-label="結果">
-    <button class="kind" data-kind="s" role="radio" aria-checked="true">
-      <span class="kind-label">成功</span><span class="kind-n">アメ +1</span>
-    </button>
-    <button class="kind" data-kind="g" role="radio" aria-checked="false">
-      <span class="kind-label">大成功</span><span class="kind-n">アメ +4</span>
-    </button>
-  </div>
-  <p class="hint">結果を選んでからアメをタップすると記録します（記録後は「成功」に戻ります）</p>
+
+  <p class="hint">アメをタップ →「成功」か「大成功」を選ぶと記録します</p>
 
   <div class="search">
     <input id="search" type="search" placeholder="アメを検索（ひらがなOK）" autocomplete="off" enterkeyhint="search">
@@ -122,6 +115,17 @@
   <span id="toastMsg"></span>
   <button id="toastUndo">取り消す</button>
 </div>
+
+<dialog id="pickDlg" class="sheet">
+  <div class="pick">
+    <div class="pick-head"><span id="pickIcon"></span><span id="pickName"></span></div>
+    <div class="kind-toggle">
+      <button class="kind" data-kind="s"><span class="kind-label">成功</span><span class="kind-n">アメ +1</span></button>
+      <button class="kind" data-kind="g"><span class="kind-label">大成功</span><span class="kind-n">アメ +4</span></button>
+    </div>
+    <button class="pick-cancel" data-kind="">キャンセル</button>
+  </div>
+</dialog>
 
 <dialog id="editDlg">
   <form method="dialog" class="dlg">

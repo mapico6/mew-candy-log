@@ -1,6 +1,6 @@
 // オフラインでも開けるようにするためのキャッシュ。
 // アプリを更新したら VERSION の数字を上げてください。
-const VERSION = 'v1';
+const VERSION = 'v2';
 const APP = `app-${VERSION}`;
 const IMG = 'sprites';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'candies.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];

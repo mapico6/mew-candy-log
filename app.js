@@ -77,12 +77,6 @@
   }
 
   // ---------- 記録画面 ----------
-  let kind = 's';
-  function setKind(k) {
-    kind = k;
-    $$('.kind').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.kind === k)));
-  }
-  $$('.kind').forEach((b) => b.addEventListener('click', () => setKind(b.dataset.kind)));
 
   const searchEl = $('#search');
   searchEl.addEventListener('input', () => { $('#searchClear').hidden = !searchEl.value; renderList(); });
@@ -127,11 +121,29 @@
   }
   $('#candyList').addEventListener('click', (e) => {
     const t = e.target.closest('.tile');
-    if (t) addRecord(t.dataset.cid);
+    if (t) openPick(t.dataset.cid);
+  });
+
+  // アメをタップ → 成功 / 大成功 を選ぶ画面
+  const pickDlg = $('#pickDlg');
+  let pickCid = null;
+  function openPick(cid) {
+    pickCid = cid;
+    $('#pickIcon').innerHTML = iconHtml(cid);
+    $('#pickName').textContent = `${candyName(cid)}のアメ`;
+    pickDlg.showModal();
+  }
+  pickDlg.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-kind]');
+    if (b) {
+      const cid = pickCid;
+      pickDlg.close();
+      if (b.dataset.kind && cid) addRecord(cid, b.dataset.kind);
+    } else if (e.target === pickDlg) pickDlg.close(); // 外側タップで閉じる
   });
 
   let lastUndo = null;
-  function addRecord(cid) {
+  function addRecord(cid, kind) {
     const n = AMOUNT[kind];
     const rec = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), cid, kind, n };
     const prevRecent = state.recent.slice();
@@ -141,7 +153,6 @@
     lastUndo = { id: rec.id, prevRecent };
     if (navigator.vibrate) navigator.vibrate(15);
     toast(`${candyName(cid)}のアメ +${n}（${kind === 'g' ? '大成功' : '成功'}）`);
-    setKind('s');
     searchEl.value = ''; $('#searchClear').hidden = true; searchEl.blur();
     renderRecord();
     window.scrollTo({ top: 0, behavior: 'smooth' });
