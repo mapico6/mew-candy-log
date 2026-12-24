@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ミュウのアメ記録</title>
+<meta name="theme-color" content="#f7f4fa">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ミュウ記録">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+
+<!-- ===== 記録 ===== -->
+<section id="view-record" class="view active">
+  <div class="today" id="todaySummary"></div>
+
+  <div class="kind-toggle" role="radiogroup" aria-label="結果">
+    <button class="kind" data-kind="s" role="radio" aria-checked="true">
+      <span class="kind-label">成功</span><span class="kind-n">アメ +1</span>
+    </button>
+    <button class="kind" data-kind="g" role="radio" aria-checked="false">
+      <span class="kind-label">大成功</span><span class="kind-n">アメ +4</span>
+    </button>
+  </div>
+  <p class="hint">結果を選んでからアメをタップすると記録します（記録後は「成功」に戻ります）</p>
+
+  <div class="search">
+    <input id="search" type="search" placeholder="アメを検索（ひらがなOK）" autocomplete="off" enterkeyhint="search">
+    <button id="searchClear" class="search-clear" aria-label="検索をクリア" hidden>×</button>
+  </div>
+
+  <div id="candyList"></div>
+</section>
+
+<!-- ===== 集計 ===== -->
+<section id="view-stats" class="view">
+  <div class="tiles" id="tiles"></div>
+
+  <div class="card">
+    <div class="seg" id="periodSeg">
+      <button data-p="day" class="on">日</button>
+      <button data-p="week">週</button>
+      <button data-p="month">月</button>
+      <button data-p="year">年</button>
+    </div>
+    <div class="chart-nav">
+      <button id="chartPrev" aria-label="前へ">‹</button>
+      <span id="chartRange"></span>
+      <button id="chartNext" aria-label="次へ">›</button>
+    </div>
+    <div class="legend">
+      <span><i class="sw sw-s"></i>成功</span>
+      <span><i class="sw sw-g"></i>大成功</span>
+    </div>
+    <div id="chartTip" class="chart-tip">バーをタップすると詳細を表示</div>
+    <div id="chart" class="chart"></div>
+    <button id="tableToggle" class="link-btn">表で見る</button>
+    <div id="chartTable" hidden></div>
+  </div>
+
+  <div class="card">
+    <h2>アメの種類別</h2>
+    <div id="byCandy"></div>
+  </div>
+</section>
+
+<!-- ===== 履歴 ===== -->
+<section id="view-history" class="view">
+  <div id="history"></div>
+</section>
+
+<!-- ===== 設定 ===== -->
+<section id="view-settings" class="view">
+  <div class="card">
+    <h2>アメを追加</h2>
+    <p class="note">一覧にないアメ（新しく追加されたポケモンなど）を自分で追加できます。</p>
+    <div class="row">
+      <input id="customName" type="text" placeholder="例: ○○のアメ → ○○">
+      <button id="customAdd" class="btn">追加</button>
+    </div>
+    <div id="customList"></div>
+  </div>
+
+  <div class="card">
+    <h2>バックアップ</h2>
+    <p class="note">データはこのiPhoneの中だけに保存されています。機種変更やアプリの削除に備えて、ときどき書き出しておくと安心です。</p>
+    <div class="row">
+      <button id="exportBtn" class="btn">書き出す</button>
+      <label class="btn">読み込む<input id="importFile" type="file" accept="application/json,.json" hidden></label>
+    </div>
+    <p class="note" id="storageInfo"></p>
+  </div>
+
+  <div class="card">
+    <h2>全データ削除</h2>
+    <button id="wipeBtn" class="btn danger">すべての記録を削除</button>
+  </div>
+
+  <p class="credit">
+    ポケモン画像: <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener">PokeAPI/sprites</a> から読み込み。
+    ポケモン一覧: <a href="https://github.com/nitoyon/pokesleep-tool" target="_blank" rel="noopener">nitoyon/pokesleep-tool</a>（MIT）。
+    個人用の非公式ツールです。
+  </p>
+</section>
+
+</main>
+
+<nav class="tabbar">
+  <button data-view="record" class="on"><span class="ti">✎</span>記録</button>
+  <button data-view="stats"><span class="ti">▦</span>集計</button>
+  <button data-view="history"><span class="ti">☰</span>履歴</button>
+  <button data-view="settings"><span class="ti">⚙</span>設定</button>
+</nav>
+
+<div id="toast" class="toast" hidden>
+  <span id="toastMsg"></span>
+  <button id="toastUndo">取り消す</button>
+</div>
+
+<dialog id="editDlg">
+  <form method="dialog" class="dlg">
+    <h2 id="editTitle">記録の編集</h2>
+    <label class="row">日時 <input id="editTime" type="datetime-local"></label>
+    <div class="row">
+      <label><input type="radio" name="editKind" value="s"> 成功</label>
+      <label><input type="radio" name="editKind" value="g"> 大成功</label>
+    </div>
+    <div class="row end">
+      <button value="delete" class="btn danger">削除</button>
+      <span class="grow"></span>
+      <button value="cancel" class="btn">キャンセル</button>
+      <button value="save" class="btn primary">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="candies.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
