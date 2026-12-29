@@ -179,6 +179,21 @@
 
   // ---------- 集計画面 ----------
   let period = 'day', page = 0, selIdx = -1, showTable = false;
+  let metric = 'count';            // 'count' = 発動回数, 'candy' = アメの個数
+  let hourRange = '7', hourSel = -1; // 時間帯グラフの期間: 'today' | '7' | '30' | 'all'
+  const vs = (b) => metric === 'candy' ? b.ns : b.cs; // 成功ぶんの値
+  const vg = (b) => metric === 'candy' ? b.ng : b.cg; // 大成功ぶんの値
+  const unit = () => metric === 'candy' ? '個' : '回';
+  $$('#metricSeg button').forEach((b) => b.addEventListener('click', () => {
+    metric = b.dataset.m;
+    $$('#metricSeg button').forEach((x) => x.classList.toggle('on', x === b));
+    renderStats();
+  }));
+  $$('#hourSeg button').forEach((b) => b.addEventListener('click', () => {
+    hourRange = b.dataset.h; hourSel = -1;
+    $$('#hourSeg button').forEach((x) => x.classList.toggle('on', x === b));
+    renderStats();
+  }));
   const WIN = { day: 14, week: 12, month: 12, year: 6 };
   $$('#periodSeg button').forEach((b) => b.addEventListener('click', () => {
     period = b.dataset.p; page = 0; selIdx = -1;
@@ -211,11 +226,11 @@
         s = new Date(now.getFullYear() - k, 0, 1); e = new Date(s.getFullYear() + 1, 0, 1);
         label = String(s.getFullYear()); full = `${s.getFullYear()}年`;
       }
-      out.push({ s: +s, e: +e, label, full, cs: 0, cg: 0, candy: 0, days: new Set() });
+      out.push({ s: +s, e: +e, label, full, cs: 0, cg: 0, ns: 0, ng: 0, candy: 0, days: new Set() });
     }
     for (const r of state.records) {
       for (const b of out) if (r.t >= b.s && r.t < b.e) {
-        if (r.kind === 'g') b.cg++; else b.cs++;
+        if (r.kind === 'g') { b.cg++; b.ng += r.n; } else { b.cs++; b.ns += r.n; }
         b.candy += r.n; b.days.add(dayKey(r.t)); break;
       }
     }
@@ -228,10 +243,10 @@
     for (const m of [1, 2, 2.5, 5, 10]) if (m * step >= v) return m * step;
     return 10 * step;
   }
-  function chartSvg(bs) {
+  function chartSvg(bs, sel, every, aria) {
     const W = 340, H = 170, L = 26, R = 6, T = 8, B = 22;
     const pw = W - L - R, ph = H - T - B;
-    const max = niceMax(Math.max(1, ...bs.map((b) => b.cs + b.cg)));
+    const max = niceMax(Math.max(1, ...bs.map((b) => vs(b) + vg(b))));
     const y = (v) => T + ph - (v / max) * ph;
     const slot = pw / bs.length, bw = Math.min(26, slot * 0.62);
     let g = '';
@@ -244,17 +259,16 @@
       r = Math.min(r, h, w / 2);
       return `M${x},${y0 + h}V${y0 + r}Q${x},${y0} ${x + r},${y0}H${x + w - r}Q${x + w},${y0} ${x + w},${y0 + r}V${y0 + h}Z`;
     };
-    const every = bs.length > 12 ? 2 : 1;
     bs.forEach((b, i) => {
       const cx = L + slot * i + slot / 2, x = cx - bw / 2, base = y(0);
-      if (i === selIdx) g += `<rect class="sel" x="${L + slot * i}" y="${T}" width="${slot}" height="${ph}" rx="4"/>`;
-      const hs = base - y(b.cs), hg = base - y(b.cg);
-      if (b.cs) g += b.cg ? `<rect class="bs" x="${x}" y="${base - hs}" width="${bw}" height="${hs}"/>` : `<path class="bs" d="${topRound(x, base - hs, bw, hs, 4)}"/>`;
-      if (b.cg) { const yy = base - hs - (b.cs ? 2 : 0) - hg; g += `<path class="bg" d="${topRound(x, yy, bw, hg, 4)}"/>`; }
-      if ((bs.length - 1 - i) % every === 0) g += `<text x="${cx}" y="${H - 7}" text-anchor="middle">${b.label}</text>`;
+      if (i === sel) g += `<rect class="sel" x="${L + slot * i}" y="${T}" width="${slot}" height="${ph}" rx="4"/>`;
+      const hs = base - y(vs(b)), hg = base - y(vg(b));
+      if (vs(b)) g += vg(b) ? `<rect class="bs" x="${x}" y="${base - hs}" width="${bw}" height="${hs}"/>` : `<path class="bs" d="${topRound(x, base - hs, bw, hs, 4)}"/>`;
+      if (vg(b)) { const yy = base - hs - (vs(b) ? 2 : 0) - hg; g += `<path class="bg" d="${topRound(x, yy, bw, hg, 4)}"/>`; }
+      if (b.label !== '' && (bs.length - 1 - i) % every === 0) g += `<text x="${cx}" y="${H - 7}" text-anchor="middle">${b.label}</text>`;
       g += `<rect class="hit" data-i="${i}" x="${L + slot * i}" y="0" width="${slot}" height="${H}"/>`;
     });
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="発動回数のグラフ">${g}</svg>`;
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${aria}">${g}</svg>`;
   }
   $('#chart').addEventListener('click', (e) => {
     const h = e.target.closest('.hit');
@@ -263,6 +277,44 @@
     selIdx = selIdx === i ? -1 : i;
     renderStats();
   });
+
+  $('#hourChart').addEventListener('click', (e) => {
+    const h = e.target.closest('.hit');
+    if (!h) return;
+    const i = +h.dataset.i;
+    hourSel = hourSel === i ? -1 : i;
+    renderStats();
+  });
+
+  // 時間帯別（0〜23時）の集計
+  function hourBuckets() {
+    const out = Array.from({ length: 24 }, (_, h) => ({ h, label: h % 3 === 0 ? String(h) : '', cs: 0, cg: 0, ns: 0, ng: 0 }));
+    let from = 0;
+    if (hourRange === 'today') from = +startOfDay(new Date());
+    else if (hourRange !== 'all') { const d = startOfDay(new Date()); d.setDate(d.getDate() - (+hourRange - 1)); from = +d; }
+    for (const r of state.records) {
+      if (r.t < from) continue;
+      const b = out[new Date(r.t).getHours()];
+      if (r.kind === 'g') { b.cg++; b.ng += r.n; } else { b.cs++; b.ns += r.n; }
+    }
+    return out;
+  }
+  function renderHours() {
+    const hb = hourBuckets();
+    $('#hourChart').innerHTML = chartSvg(hb, hourSel, 1, '時間帯別のグラフ');
+    const total = hb.reduce((a, b) => a + vs(b) + vg(b), 0);
+    const sb = hb[hourSel];
+    if (sb) {
+      $('#hourTip').innerHTML = `<b>${sb.h}時台</b>　成功 <b>${sb.cs}</b>・大成功 <b>${sb.cg}</b>（アメ +${sb.ns + sb.ng}）`;
+    } else if (total) {
+      // いちばん多い時間帯（同数なら全部）
+      const max = Math.max(...hb.map((b) => vs(b) + vg(b)));
+      const tops = hb.filter((b) => vs(b) + vg(b) === max).map((b) => `${b.h}時台`);
+      $('#hourTip').innerHTML = `いちばん多いのは <b>${tops.slice(0, 3).join('・')}${tops.length > 3 ? ' ほか' : ''}</b>（${max}${unit()}）`;
+    } else {
+      $('#hourTip').textContent = 'この期間の記録はありません';
+    }
+  }
 
   function renderStats() {
     const recs = state.records;
@@ -282,10 +334,13 @@
     $('#chartRange').textContent = `${bs[0].full.replace(/〜.*/, '')} 〜 ${bs[bs.length - 1].full.replace(/^.*〜/, '')}：${sum.c}回・+${sum.n}個`;
     $('#chartNext').disabled = page === 0;
     $('#chartPrev').disabled = first === null || bs[0].s <= first;
-    $('#chart').innerHTML = chartSvg(bs);
+    $('#chart').innerHTML = chartSvg(bs, selIdx, bs.length > 12 ? 2 : 1, metric === 'candy' ? 'アメの個数のグラフ' : '発動回数のグラフ');
+    renderHours();
     const sb = bs[selIdx];
     $('#chartTip').innerHTML = sb
-      ? `<b>${sb.full}</b>　成功 <b>${sb.cs}</b>・大成功 <b>${sb.cg}</b>（アメ +${sb.candy}${period !== 'day' ? `・${sb.days.size}日` : ''}）`
+      ? (metric === 'candy'
+        ? `<b>${sb.full}</b>　アメ <b>+${sb.candy}</b>（成功 +${sb.ns}・大成功 +${sb.ng}${period !== 'day' ? `・${sb.days.size}日` : ''}）`
+        : `<b>${sb.full}</b>　成功 <b>${sb.cs}</b>・大成功 <b>${sb.cg}</b>（アメ +${sb.candy}${period !== 'day' ? `・${sb.days.size}日` : ''}）`)
       : 'バーをタップすると詳細を表示';
     $('#tableToggle').textContent = showTable ? '表を閉じる' : '表で見る';
     $('#chartTable').hidden = !showTable;

@@ -108,7 +108,10 @@ dialog.sheet[open] { animation: up .18s ease-out; }
 .seg { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--page); border-radius: 10px; padding: 3px; }
 .seg button { border: none; background: none; padding: 7px 0; border-radius: 8px; font-size: 14px; }
 .seg button.on { background: var(--surface); box-shadow: 0 0 0 1px var(--ring); font-weight: 700; }
-.chart-nav { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 4px; font-size: 13px; color: var(--text-2); }
+.seg.seg2 { grid-template-columns: 1fr 1fr; }
+.seg.metric { margin-bottom: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--ring); }
+.seg.metric button.on { background: var(--accent); color: #fff; box-shadow: none; }
+.chart-nav {display: flex; align-items: center; justify-content: space-between; margin: 10px 0 4px; font-size: 13px; color: var(--text-2); }
 .chart-nav button { border: none; background: none; font-size: 24px; width: 40px; height: 32px; color: var(--text); }
 .chart-nav button:disabled { opacity: .25; }
 .legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-2); }
