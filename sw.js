@@ -1,4 +1,4 @@
-﻿// 繧ｪ繝輔Λ繧､繝ｳ縺ｧ繧る幕縺代ｋ繧医≧縺ｫ縺吶ｋ縺溘ａ縺ｮ繧ｭ繝｣繝・す繝･縲・// 繧｢繝励Μ繧呈峩譁ｰ縺励◆繧・VERSION 縺ｮ謨ｰ蟄励ｒ荳翫￡縺ｦ縺上□縺輔＞縲・const VERSION = 'v3';
+﻿// 繧ｪ繝輔Λ繧､繝ｳ縺ｧ繧る幕縺代ｋ繧医≧縺ｫ縺吶ｋ縺溘ａ縺ｮ繧ｭ繝｣繝・す繝･縲・// 繧｢繝励Μ繧呈峩譁ｰ縺励◆繧・VERSION 縺ｮ謨ｰ蟄励ｒ荳翫￡縺ｦ縺上□縺輔＞縲・const VERSION = 'v4';
 const APP = `app-${VERSION}`;
 const IMG = 'sprites';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'candies.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];

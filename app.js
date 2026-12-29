@@ -180,7 +180,7 @@
   // ---------- 集計画面 ----------
   let period = 'day', page = 0, selIdx = -1, showTable = false;
   let metric = 'count';            // 'count' = 発動回数, 'candy' = アメの個数
-  let hourRange = '7', hourSel = -1; // 時間帯グラフの期間: 'today' | '7' | '30' | 'all'
+  let dotSel = null; // 過去24時間の図で選んだ記録のid
   const vs = (b) => metric === 'candy' ? b.ns : b.cs; // 成功ぶんの値
   const vg = (b) => metric === 'candy' ? b.ng : b.cg; // 大成功ぶんの値
   const unit = () => metric === 'candy' ? '個' : '回';
@@ -189,11 +189,7 @@
     $$('#metricSeg button').forEach((x) => x.classList.toggle('on', x === b));
     renderStats();
   }));
-  $$('#hourSeg button').forEach((b) => b.addEventListener('click', () => {
-    hourRange = b.dataset.h; hourSel = -1;
-    $$('#hourSeg button').forEach((x) => x.classList.toggle('on', x === b));
-    renderStats();
-  }));
+
   const WIN = { day: 14, week: 12, month: 12, year: 6 };
   $$('#periodSeg button').forEach((b) => b.addEventListener('click', () => {
     period = b.dataset.p; page = 0; selIdx = -1;
@@ -278,41 +274,62 @@
     renderStats();
   });
 
-  $('#hourChart').addEventListener('click', (e) => {
-    const h = e.target.closest('.hit');
+  // ---------- 過去24時間の発動タイムライン ----------
+  $('#dayline').addEventListener('click', (e) => {
+    const h = e.target.closest('[data-id]');
     if (!h) return;
-    const i = +h.dataset.i;
-    hourSel = hourSel === i ? -1 : i;
-    renderStats();
+    dotSel = dotSel === h.dataset.id ? null : h.dataset.id;
+    renderDayline();
   });
-
-  // 時間帯別（0〜23時）の集計
-  function hourBuckets() {
-    const out = Array.from({ length: 24 }, (_, h) => ({ h, label: h % 3 === 0 ? String(h) : '', cs: 0, cg: 0, ns: 0, ng: 0 }));
-    let from = 0;
-    if (hourRange === 'today') from = +startOfDay(new Date());
-    else if (hourRange !== 'all') { const d = startOfDay(new Date()); d.setDate(d.getDate() - (+hourRange - 1)); from = +d; }
-    for (const r of state.records) {
-      if (r.t < from) continue;
-      const b = out[new Date(r.t).getHours()];
-      if (r.kind === 'g') { b.cg++; b.ng += r.n; } else { b.cs++; b.ns += r.n; }
+  function renderDayline() {
+    const now = Date.now(), from = now - 24 * 3600e3;
+    const recs = state.records.filter((r) => r.t > from && r.t <= now).sort((a, b) => a.t - b.t);
+    const W = 340, L = 10, R = 14, pw = W - L - R, RAD = 6, ROW = 15;
+    const x = (t) => L + ((t - from) / (24 * 3600e3)) * pw;
+    // 近い点は上に積む（重なり防止）
+    const lastX = [];
+    const pts = recs.map((r) => {
+      const px = x(r.t);
+      let row = 0;
+      while (lastX[row] !== undefined && px - lastX[row] < RAD * 2 + 2) row++;
+      lastX[row] = px;
+      return { r, px, row };
+    });
+    const rows = Math.max(1, lastX.length);
+    const T = 10, baseY = T + rows * ROW, H = baseY + 34;
+    let g = `<line class="base" x1="${L}" x2="${W - R}" y1="${baseY}" y2="${baseY}"/>`;
+    // 目盛り: 3時間ごとの時刻、日付の変わり目に縦線
+    const t0 = new Date(from); t0.setMinutes(0, 0, 0);
+    for (let t = +t0 + 3600e3; t <= now; t += 3600e3) {
+      const d = new Date(t), h = d.getHours(), xx = x(t);
+      if (h === 0) {
+        g += `<line class="grid-line" x1="${xx}" x2="${xx}" y1="${T - 6}" y2="${baseY}" stroke-dasharray="3 3"/>`;
+        g += `<text x="${xx + 3}" y="${T}" class="day-label">${d.getMonth() + 1}/${d.getDate()}</text>`;
+      }
+      if (h % 3 === 0) {
+        g += `<line class="base" x1="${xx}" x2="${xx}" y1="${baseY}" y2="${baseY + 4}"/>`;
+        g += `<text x="${xx}" y="${baseY + 16}" text-anchor="middle">${h}時</text>`;
+      }
     }
-    return out;
-  }
-  function renderHours() {
-    const hb = hourBuckets();
-    $('#hourChart').innerHTML = chartSvg(hb, hourSel, 1, '時間帯別のグラフ');
-    const total = hb.reduce((a, b) => a + vs(b) + vg(b), 0);
-    const sb = hb[hourSel];
-    if (sb) {
-      $('#hourTip').innerHTML = `<b>${sb.h}時台</b>　成功 <b>${sb.cs}</b>・大成功 <b>${sb.cg}</b>（アメ +${sb.ns + sb.ng}）`;
-    } else if (total) {
-      // いちばん多い時間帯（同数なら全部）
-      const max = Math.max(...hb.map((b) => vs(b) + vg(b)));
-      const tops = hb.filter((b) => vs(b) + vg(b) === max).map((b) => `${b.h}時台`);
-      $('#hourTip').innerHTML = `いちばん多いのは <b>${tops.slice(0, 3).join('・')}${tops.length > 3 ? ' ほか' : ''}</b>（${max}${unit()}）`;
+    g += `<text x="${W - R}" y="${baseY + 30}" text-anchor="end">今</text><text x="${L}" y="${baseY + 30}">24時間前</text>`;
+    for (const { r, px, row } of pts) {
+      const cy = baseY - ROW / 2 - row * ROW, sel = r.id === dotSel ? ' on' : '';
+      g += r.kind === 'g'
+        ? `<path class="dot-g${sel}" d="M${px},${cy - RAD - 1}L${px + RAD + 1},${cy}L${px},${cy + RAD + 1}L${px - RAD - 1},${cy}Z"/>`
+        : `<circle class="dot-s${sel}" cx="${px}" cy="${cy}" r="${RAD - 1}"/>`;
+      g += `<circle class="hit" data-id="${r.id}" cx="${px}" cy="${cy}" r="${ROW}"/>`;
+    }
+    $('#dayline').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="過去24時間の発動">${g}</svg>`;
+    const cs = recs.filter((r) => r.kind !== 'g').length, cg = recs.length - cs;
+    const last = state.records.reduce((m, r) => Math.max(m, r.t), 0);
+    const ago = last ? Math.floor((now - last) / 60000) : null;
+    const agoTxt = ago === null ? '' : ago < 60 ? `${ago}分前` : ago < 1440 ? `${Math.floor(ago / 60)}時間前` : `${Math.floor(ago / 1440)}日前`;
+    const sr = state.records.find((r) => r.id === dotSel);
+    if (sr) {
+      const d = new Date(sr.t);
+      $('#daylineTip').innerHTML = `<b>${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}</b>　${esc(candyName(sr.cid))}のアメ・<b>${sr.kind === 'g' ? '大成功' : '成功'}</b>`;
     } else {
-      $('#hourTip').textContent = 'この期間の記録はありません';
+      $('#daylineTip').innerHTML = `成功 <b>${cs}</b>・大成功 <b>${cg}</b>（計${recs.length}回）${agoTxt ? `　最後の発動: <b>${agoTxt}</b>` : ''}`;
     }
   }
 
@@ -335,7 +352,7 @@
     $('#chartNext').disabled = page === 0;
     $('#chartPrev').disabled = first === null || bs[0].s <= first;
     $('#chart').innerHTML = chartSvg(bs, selIdx, bs.length > 12 ? 2 : 1, metric === 'candy' ? 'アメの個数のグラフ' : '発動回数のグラフ');
-    renderHours();
+    renderDayline();
     const sb = bs[selIdx];
     $('#chartTip').innerHTML = sb
       ? (metric === 'candy'

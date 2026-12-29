@@ -126,6 +126,13 @@ dialog.sheet[open] { animation: up .18s ease-out; }
 .chart .bs { fill: var(--series-s); }
 .chart .bg { fill: var(--series-g); }
 .chart .hit { fill: transparent; }
+.chart .dot-s { fill: var(--series-s); }
+.chart .dot-g { fill: var(--series-g); stroke: var(--surface); stroke-width: 1.5; }
+.chart .dot-s.on, .chart .dot-g.on { stroke: var(--text); stroke-width: 2; }
+.chart .day-label { fill: var(--text-2); font-size: 9px; }
+.mk { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; }
+.mk-s { background: var(--series-s); border-radius: 50%; }
+.mk-g { background: var(--series-g); transform: rotate(45deg) scale(.85); }
 .chart .sel { fill: var(--text); opacity: .06; }
 
 table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 8px; }

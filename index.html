@@ -35,6 +35,17 @@
 <section id="view-stats" class="view">
   <div class="tiles" id="tiles"></div>
 
+  <div class="card">
+    <h2>過去24時間の発動</h2>
+    <div class="legend">
+      <span><i class="mk mk-s"></i>成功</span>
+      <span><i class="mk mk-g"></i>大成功</span>
+    </div>
+    <div id="daylineTip" class="chart-tip"></div>
+    <div id="dayline" class="chart"></div>
+    <p class="note">記録した時刻に点を打っています。点をタップすると詳細を表示します。</p>
+  </div>
+
   <div class="seg seg2 metric" id="metricSeg" aria-label="グラフの表示">
     <button data-m="count" class="on">発動回数で見る</button>
     <button data-m="candy">アメの個数で見る</button>
@@ -60,23 +71,6 @@
     <div id="chart" class="chart"></div>
     <button id="tableToggle" class="link-btn">表で見る</button>
     <div id="chartTable" hidden></div>
-  </div>
-
-  <div class="card">
-    <h2>時間帯別</h2>
-    <div class="seg" id="hourSeg">
-      <button data-h="today">今日</button>
-      <button data-h="7" class="on">7日間</button>
-      <button data-h="30">30日間</button>
-      <button data-h="all">全期間</button>
-    </div>
-    <div class="legend" style="margin-top:10px">
-      <span><i class="sw sw-s"></i>成功</span>
-      <span><i class="sw sw-g"></i>大成功</span>
-    </div>
-    <div id="hourTip" class="chart-tip"></div>
-    <div id="hourChart" class="chart"></div>
-    <p class="note">横軸は時刻（0〜23時）。記録した時刻で集計しています。バーをタップすると詳細を表示します。</p>
   </div>
 
   <div class="card">
